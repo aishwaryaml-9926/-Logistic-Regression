@@ -1,0 +1,144 @@
+# Import Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    ConfusionMatrixDisplay,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+    roc_curve
+)
+
+# Step 1: Load Dataset
+df = pd.read_csv("/workspaces/-Logistic-Regression/archive (3).zip")
+
+print("Dataset Shape:", df.shape)
+print("\nFirst 5 Rows:")
+print(df.head())
+
+# Step 2: Data Preprocessing
+df.drop(columns=["id", "Unnamed: 32"], inplace=True)
+
+df["diagnosis"] = df["diagnosis"].map({
+    "M": 1,
+    "B": 0
+})
+
+print("\nDataset Information:")
+print(df.info())
+
+# Step 3: Separate Features and Target
+X = df.drop("diagnosis", axis=1)
+y = df["diagnosis"]
+
+print("\nFeatures Shape:", X.shape)
+print("Target Shape:", y.shape)
+
+# Step 4: Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining Samples:", X_train.shape[0])
+print("Testing Samples:", X_test.shape[0])
+
+# Step 5: Feature Scaling
+scaler = StandardScaler()
+
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Step 6: Train Logistic Regression Model
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train_scaled, y_train)
+
+# Step 7: Predictions
+y_pred = model.predict(X_test_scaled)
+y_prob = model.predict_proba(X_test_scaled)[:, 1]
+
+# Step 8: Evaluation Metrics
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred)
+recall = recall_score(y_test, y_pred)
+roc_auc = roc_auc_score(y_test, y_prob)
+
+print("\n==============================")
+print("MODEL PERFORMANCE")
+print("==============================")
+
+print(f"Accuracy  : {accuracy:.4f}")
+print(f"Precision : {precision:.4f}")
+print(f"Recall    : {recall:.4f}")
+print(f"ROC-AUC   : {roc_auc:.4f}")
+
+# Step 9: Confusion Matrix
+cm = confusion_matrix(y_test, y_pred)
+
+print("\nConfusion Matrix:")
+print(cm)
+
+disp = ConfusionMatrixDisplay(
+    confusion_matrix=cm,
+    display_labels=["Benign", "Malignant"]
+)
+
+disp.plot()
+plt.title("Confusion Matrix")
+plt.show()
+
+# Step 10: ROC Curve
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+
+plt.figure(figsize=(8, 5))
+plt.plot(fpr, tpr, label=f"AUC = {roc_auc:.4f}")
+plt.plot([0, 1], [0, 1], linestyle="--")
+plt.xlabel("False Positive Rate")
+plt.ylabel("True Positive Rate")
+plt.title("ROC Curve")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Step 11: Threshold Tuning
+threshold = 0.30
+
+y_pred_custom = (y_prob >= threshold).astype(int)
+
+cm_custom = confusion_matrix(y_test, y_pred_custom)
+
+print("\n==============================")
+print(f"THRESHOLD = {threshold}")
+print("==============================")
+print(cm_custom)
+
+print(
+    "Precision:",
+    precision_score(y_test, y_pred_custom)
+)
+
+print(
+    "Recall:",
+    recall_score(y_test, y_pred_custom)
+)
+
+# Step 12: Example Predictions
+sample_predictions = pd.DataFrame({
+    "Actual": y_test.values[:10],
+    "Predicted": y_pred[:10],
+    "Probability": y_prob[:10]
+})
+
+print("\nSample Predictions:")
+print(sample_predictions)
